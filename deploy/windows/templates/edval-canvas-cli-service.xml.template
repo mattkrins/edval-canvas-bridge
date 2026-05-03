@@ -1,0 +1,15 @@
+<service>
+  <id>edval-canvas-cli-service</id>
+  <name>Edval Canvas CLI Service</name>
+  <description>Hosts the Edval Canvas Bridge sync API service.</description>
+  <executable>__NODE_EXE__</executable>
+  <arguments>"%BASE%\..\..\..\packages\cli\dist\index.js" serve --config "__CONFIG_PATH__" --port 3827</arguments>
+  <workingdirectory>%BASE%\..\..\..</workingdirectory>
+  <env name="SYNC_CONFIG_PATH" value="__CONFIG_PATH__" />
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <onfailure action="restart" delay="10 sec" />
+  <resetfailure>1 hour</resetfailure>
+  <logpath>%BASE%\..\logs\cli-service</logpath>
+  <log mode="roll" />
+</service>

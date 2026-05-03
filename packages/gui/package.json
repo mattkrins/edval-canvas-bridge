@@ -1,0 +1,46 @@
+{
+  "name": "@mattkrins/edval-canvas-gui",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:client": "vite",
+    "dev:server": "tsx src/server/index.ts",
+    "build": "tsc && vite build",
+    "start": "node dist/server/index.js",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "clean": "rimraf dist *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.0.2",
+    "@fastify/jwt": "^10.0.0",
+    "@fastify/sensible": "^6.0.4",
+    "@fastify/static": "^9.0.0",
+    "@mantine/core": "^8.3.18",
+    "@mantine/hooks": "^8.3.18",
+    "@mantine/notifications": "^8.3.18",
+    "@mattkrins/edval-canvas-contracts": "*",
+    "@reduxjs/toolkit": "^2.11.2",
+    "@tabler/icons-react": "^3.41.0",
+    "bcryptjs": "^3.0.3",
+    "fastify": "^5.8.4",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "cronstrue": "^2.56.0",
+    "react-redux": "^9.2.0",
+    "react-router": "^7.13.2",
+    "sequelize": "^6.37.8",
+    "sqlite3": "^6.0.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.19",
+    "vite": "^8.0.3"
+  }
+}

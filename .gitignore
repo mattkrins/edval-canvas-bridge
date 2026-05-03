@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.*
+.claude
+.config
+backups
+staging
+logs
+data
+app.db
+deploy/windows/generated/
+deploy/windows/logs/
+deploy/windows/state/

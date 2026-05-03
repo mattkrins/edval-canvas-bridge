@@ -1,0 +1,18 @@
+<service>
+  <id>edval-canvas-gui-service</id>
+  <name>Edval Canvas GUI Service</name>
+  <description>Hosts the Edval Canvas Bridge admin UI and GUI API service.</description>
+  <executable>__NODE_EXE__</executable>
+  <arguments>"%BASE%\..\..\..\packages\gui\dist\server\index.js"</arguments>
+  <workingdirectory>%BASE%\..\..\..</workingdirectory>
+  <env name="PORT" value="3822" />
+  <env name="DB_PATH" value="%BASE%\..\..\..\data\app.db" />
+  <env name="CONFIG_PATH" value="__CONFIG_PATH__" />
+  <env name="JWT_SECRET" value="__JWT_SECRET__" />
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <onfailure action="restart" delay="10 sec" />
+  <resetfailure>1 hour</resetfailure>
+  <logpath>%BASE%\..\logs\gui-service</logpath>
+  <log mode="roll" />
+</service>

@@ -1,0 +1,10 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/contracts" },
+    { "path": "packages/utils" },
+    { "path": "packages/sync" },
+    { "path": "packages/cli" },
+    { "path": "packages/gui" }
+  ]
+}
