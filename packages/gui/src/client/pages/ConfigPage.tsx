@@ -5,7 +5,8 @@ import { IconSettings, IconAlertCircle, IconDeviceFloppy, IconEdit, IconTrash, I
 import { useNavigate } from "react-router";
 import { useAppDispatch, useAppSelector } from "../store/hooks.js";
 import { fetchConfig, saveConfig, selectConfig, selectConfigLoading, selectConfigSaving, selectConfigError, clearConfigError, } from "../store/slices/configSlice.js";
-import { saveConfigPath, selectConfigPath, selectSettingsLoading, selectSettingsError, clearSettingsError, } from "../store/slices/settingsSlice.js";
+import { selectConfigPath, clearSettingsError, } from "../store/slices/settingsSlice.js";
+import { hasIgnoreValidationErrors, validateIgnoreEntries, validateIgnoreEntry, validateTemplateFields, type HandlebarsValidationResult, type IgnoreCategory, type TemplateContext } from "../lib/handlebarsValidation.js";
 import type { EdvalToCanvasConfig } from '@mattkrins/edval-canvas-contracts';
 import cronstrue from 'cronstrue';
 
@@ -179,20 +180,58 @@ function HandlebarsQuickReference() {
   );
 }
 
+function formatSampleOutput(output: string): string {
+  return output === "" ? "(empty)" : output;
+}
+
+function SampleDescription({ validation, label = "Sample" }: { validation: HandlebarsValidationResult; label?: string }) {
+  if (!validation.valid) return null;
+  return (
+    <Text component="span" size="xs" c="dimmed">
+      {label}: <Code>{formatSampleOutput(validation.output)}</Code>
+    </Text>
+  );
+}
+
+interface TemplateInputProps {
+  label: string;
+  placeholder: string;
+  value: string;
+  validation: HandlebarsValidationResult;
+  onChange: (value: string) => void;
+}
+
+function TemplateInput({ label, placeholder, value, validation, onChange }: TemplateInputProps) {
+  return (
+    <TextInput
+      label={label}
+      placeholder={placeholder}
+      value={value}
+      onChange={(e) => { onChange(e.currentTarget.value); }}
+      description={validation.valid ? <SampleDescription validation={validation} /> : undefined}
+      error={!validation.valid ? validation.error : undefined}
+      styles={{ input: { fontFamily: "monospace" } }}
+    />
+  );
+}
+
 // IgnoreEntryModal - add/edit ignore entries.
 interface IgnoreEntryModalProps {
   opened: boolean;
   onClose: () => void;
   onSave: (entry: string) => void;
   initialEntry: string | undefined;
-  category: "staff" | "students" | "courses" | "sections";
+  category: IgnoreCategory;
+  sampleContext: TemplateContext;
 }
 
-function IgnoreEntryModal({ opened, onClose, onSave, initialEntry, category }: IgnoreEntryModalProps) {
+function IgnoreEntryModal({ opened, onClose, onSave, initialEntry, category, sampleContext }: IgnoreEntryModalProps) {
   const [entry, setEntry] = useState(initialEntry ?? "");
+  const hasEntry = entry.trim() !== "";
+  const validation = validateIgnoreEntry(category, entry, sampleContext);
 
   const handleSave = () => {
-    if (entry.trim()) {
+    if (hasEntry && validation.valid) {
       onSave(entry.trim());
       setEntry("");
       onClose();
@@ -207,14 +246,15 @@ function IgnoreEntryModal({ opened, onClose, onSave, initialEntry, category }: I
           placeholder="e.g., pattern or ID to ignore"
           value={entry}
           onChange={(e) => { setEntry(e.currentTarget.value); }}
-          description="Supports Handlebars expressions"
+          description={hasEntry && validation.valid ? <SampleDescription validation={validation} label="Sample result" /> : "Supports Handlebars expressions"}
+          error={hasEntry && !validation.valid ? validation.error : undefined}
           autoFocus
         />
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={!entry.trim()}>
+          <Button onClick={handleSave} disabled={!hasEntry || !validation.valid}>
             {initialEntry ? "Update" : "Add"}
           </Button>
         </Group>
@@ -226,14 +266,16 @@ function IgnoreEntryModal({ opened, onClose, onSave, initialEntry, category }: I
 // ── IgnoreListSection — display and manage ignore entries ──────────────────────
 
 interface IgnoreListSectionProps {
-  category: "staff" | "students" | "courses" | "sections";
+  category: IgnoreCategory;
   entries: string[];
+  validations: HandlebarsValidationResult[];
+  sampleContext: TemplateContext;
   onAdd: (entry: string) => void;
   onDelete: (index: number) => void;
   onUpdate: (index: number, entry: string) => void;
 }
 
-function IgnoreListSection({ category, entries, onAdd, onDelete, onUpdate }: IgnoreListSectionProps) {
+function IgnoreListSection({ category, entries, validations, sampleContext, onAdd, onDelete, onUpdate }: IgnoreListSectionProps) {
   const [modalOpened, setModalOpened] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
@@ -277,7 +319,14 @@ function IgnoreListSection({ category, entries, onAdd, onDelete, onUpdate }: Ign
           <Table.Tbody>
             {entries.map((entry, idx) => (
               <Table.Tr key={`${category}-${String(idx)}`}>
-                <Table.Td style={{ flex: 1 }}>{entry}</Table.Td>
+                <Table.Td style={{ flex: 1 }}>
+                  <Stack gap={2}>
+                    <Text size="sm" ff="monospace">{entry}</Text>
+                    {validations[idx] && !validations[idx].valid && (
+                      <Text size="xs" c="red">{validations[idx].error}</Text>
+                    )}
+                  </Stack>
+                </Table.Td>
                 <Table.Td style={{ width: 80 }}>
                   <Group gap={4} justify="flex-end">
                     <ActionIcon
@@ -313,6 +362,7 @@ function IgnoreListSection({ category, entries, onAdd, onDelete, onUpdate }: Ign
         onSave={handleSave}
         initialEntry={editingIndex !== null ? entries[editingIndex] : undefined}
         category={category}
+        sampleContext={sampleContext}
       />
     </Stack>
   );
@@ -332,6 +382,9 @@ interface ConfigFormProps {
 
 function ConfigForm({ initialConfig, saving, error, onSave, configpath, onNavigateSettings }: ConfigFormProps) {
   const [draft, setDraft] = useState<EdvalToCanvasConfig>(() => JSON.parse(JSON.stringify(initialConfig)) as EdvalToCanvasConfig);
+  const templateValidation = validateTemplateFields(draft.template);
+  const ignoreValidation = validateIgnoreEntries(draft.ignore, templateValidation.sectionContext);
+  const hasHandlebarsErrors = templateValidation.hasErrors || hasIgnoreValidationErrors(ignoreValidation);
 
   function setCanvas<K extends keyof EdvalToCanvasConfig["canvas"]>(k: K, v: EdvalToCanvasConfig["canvas"][K]) {
     setDraft((p) => ({ ...p, canvas: { ...p.canvas, [k]: v } }));
@@ -363,6 +416,14 @@ function ConfigForm({ initialConfig, saving, error, onSave, configpath, onNaviga
     setDraft((p) => ({ ...p, year } as EdvalToCanvasConfig));
   };
 
+  const handleSaveClick = () => {
+    if (hasHandlebarsErrors) {
+      notifications.show({ color: "red", message: "Fix Handlebars template errors before saving." });
+      return;
+    }
+    onSave(draft);
+  };
+
   return (
     <Stack gap="lg">
       <Group justify="space-between" align="flex-start">
@@ -391,7 +452,8 @@ function ConfigForm({ initialConfig, saving, error, onSave, configpath, onNaviga
           <Button
             leftSection={<IconDeviceFloppy size={16} />}
             loading={saving}
-            onClick={() => { onSave(draft); }}
+            disabled={saving || hasHandlebarsErrors}
+            onClick={handleSaveClick}
           >
             Save changes
           </Button>
@@ -504,13 +566,13 @@ function ConfigForm({ initialConfig, saving, error, onSave, configpath, onNaviga
               ["section_name", "Section name", "{{#if rotationBits}}{{code}} (Semester {{rotationBits}}){{else}}{{code}}{{/if}}"],
             ] as const
           ).map(([key, label, placeholder]) => (
-            <TextInput
+            <TemplateInput
               key={key}
               label={label}
               placeholder={placeholder}
               value={draft.template[key]}
-              onChange={(e) => { setTemplate(key, e.currentTarget.value); }}
-              styles={{ input: { fontFamily: "monospace" } }}
+              validation={templateValidation.results[key]}
+              onChange={(value) => { setTemplate(key, value); }}
             />
           ))}
         </SimpleGrid>
@@ -555,6 +617,8 @@ function ConfigForm({ initialConfig, saving, error, onSave, configpath, onNaviga
                 key={key}
                 category={key}
                 entries={draft.ignore[key]}
+                validations={ignoreValidation[key]}
+                sampleContext={templateValidation.sectionContext}
                 onAdd={(entry) => { setIgnore(key, [...draft.ignore[key], entry]); }}
                 onDelete={(idx) => { setIgnore(key, draft.ignore[key].filter((_, i) => i !== idx)); }}
                 onUpdate={(idx, entry) => {
@@ -643,57 +707,6 @@ function ConfigForm({ initialConfig, saving, error, onSave, configpath, onNaviga
 }
 
 // ── ConfigPath Editor Modal ───────────────────────────────────────────────────
-
-interface ConfigPathModalProps {
-  opened: boolean;
-  onClose: () => void;
-  currentPath: string | null;
-}
-
-function ConfigPathModal({ opened, onClose, currentPath }: ConfigPathModalProps) {
-  const dispatch = useAppDispatch();
-  const loading = useAppSelector(selectSettingsLoading);
-  const error = useAppSelector(selectSettingsError);
-  const [newPath, setNewPath] = useState(currentPath ?? "");
-
-  const handleSave = async () => {
-    const result = await dispatch(saveConfigPath(newPath));
-    if (saveConfigPath.fulfilled.match(result)) {
-      notifications.show({ color: "green", message: "Config path updated successfully" });
-      // Reload config from the new path
-      void dispatch(fetchConfig());
-      onClose();
-    }
-  };
-
-  return (
-    <Modal opened={opened} onClose={onClose} title="Change Config Path">
-      <Stack gap="md">
-        {error && (
-          <Alert icon={<IconAlertCircle size={16} />} color="red" variant="light">
-            {error}
-          </Alert>
-        )}
-        <TextInput
-          label="Config File Path"
-          placeholder="path/to/json/.config"
-          value={newPath}
-          onChange={(e) => { setNewPath(e.currentTarget.value); }}
-          disabled={loading}
-          description="Path to the JSON config file."
-        />
-        <Group justify="flex-end">
-          <Button variant="default" onClick={onClose} disabled={loading}>
-            Cancel
-          </Button>
-          <Button loading={loading} onClick={() => { void handleSave(); }}>
-            Save
-          </Button>
-        </Group>
-      </Stack>
-    </Modal>
-  );
-}
 
 // ── ConfigPage — handles loading + dispatches ──────────────────────────────────
 
