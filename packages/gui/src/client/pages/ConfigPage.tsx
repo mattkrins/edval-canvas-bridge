@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Title, Text, Paper, Stack, Group, Button, TextInput, PasswordInput, NumberInput, TagsInput, Divider, Alert, Loader, Center, SimpleGrid, Modal, Table, ActionIcon, Checkbox, Combobox, useCombobox, } from "@mantine/core";
+import { Title, Text, Paper, Stack, Group, Button, TextInput, PasswordInput, NumberInput, TagsInput, Divider, Alert, Loader, Center, SimpleGrid, Modal, Table, ActionIcon, Checkbox, Combobox, useCombobox, Accordion, Code, List, } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconSettings, IconAlertCircle, IconDeviceFloppy, IconEdit, IconTrash, IconPlus, IconRefresh, IconAdjustments } from "@tabler/icons-react";
 import { useNavigate } from "react-router";
@@ -110,8 +110,76 @@ function CronInput({ value, onChange }: CronInputProps) {
   );
 }
 
-// ── IgnoreEntryModal — add/edit ignore entries ─────────────────────────────────
+// Handlebars quick reference for template fields.
+const HANDLEBARS_EXAMPLES = [
+  "{{course}}",
+  "{{#if subject}}{{subject}}{{else}}{{course_id}}{{/if}}",
+  '{{#iff course_id "==" "MATH_25"}}true{{/iff}}',
+  '{{#if (find course "_")}}...{{/if}}',
+] as const;
 
+function CodeList({ items }: { items: readonly string[] }) {
+  return (
+    <List size="xs" spacing={4}>
+      {items.map((item) => (
+        <List.Item key={item}>
+          <Code>{item}</Code>
+        </List.Item>
+      ))}
+    </List>
+  );
+}
+
+function HandlebarsQuickReference() {
+  return (
+    <Accordion>
+      <Accordion.Item value="handlebars-reference">
+        <Accordion.Control>
+          <Text size="sm" fw={500}>Handlebars quick reference</Text>
+        </Accordion.Control>
+        <Accordion.Panel>
+          <Stack gap="sm">
+            <Text size="xs" c="dimmed">
+              Use these templates to build Canvas IDs and names. Ignore expressions use the same syntax and must render <Code>true</Code> to skip a record.
+            </Text>
+
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+              <Stack gap={6}>
+                <Text size="xs" fw={600}>Examples</Text>
+                <CodeList items={HANDLEBARS_EXAMPLES} />
+              </Stack>
+
+              <Stack gap={6}>
+                <Text size="xs" fw={600}>Custom helpers</Text>
+                <List size="xs" spacing={4}>
+                  <List.Item><Code>find haystack needle</Code> checks whether text contains a value.</List.Item>
+                  <List.Item><Code>iff left operator right</Code> supports <Code>==</Code>, <Code>===</Code>, <Code>!=</Code>, <Code>!==</Code>, <Code>&lt;</Code>, <Code>&lt;=</Code>, <Code>&gt;</Code>, <Code>&gt;=</Code>, <Code>&amp;&amp;</Code>, and <Code>||</Code>.</List.Item>
+                </List>
+              </Stack>
+            </SimpleGrid>
+
+            <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+              <Stack gap={6}>
+                <Text size="xs" fw={600}>Global variables</Text>
+                <CodeList items={["year_number", "year_digit", "rotation"]} />
+              </Stack>
+              <Stack gap={6}>
+                <Text size="xs" fw={600}>Edval section variables</Text>
+                <CodeList items={["year", "code", "subject", "course", "classId", "classtype", "rotationBits", "teacher"]} />
+              </Stack>
+              <Stack gap={6}>
+                <Text size="xs" fw={600}>Generated variables</Text>
+                <CodeList items={["course_id", "section_id", "course_short_name", "course_long_name", "section_name"]} />
+              </Stack>
+            </SimpleGrid>
+          </Stack>
+        </Accordion.Panel>
+      </Accordion.Item>
+    </Accordion>
+  );
+}
+
+// IgnoreEntryModal - add/edit ignore entries.
 interface IgnoreEntryModalProps {
   opened: boolean;
   onClose: () => void;
@@ -423,6 +491,7 @@ function ConfigForm({ initialConfig, saving, error, onSave, configpath, onNaviga
         title="Templates"
         description="Handlebars templates used to generate Canvas IDs and names"
       >
+        <HandlebarsQuickReference />
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
           {(
             [

@@ -181,6 +181,56 @@ export class EdvalToCanvas {
     public getBackupPath(): string {
         return path.resolve(this.config.paths.backups);
     }
+
+    /**
+     * Evaluates a Handlebars expression and logs useful context when rendering fails.
+     * @param template - Data context used to evaluate the expression.
+     * @param input - Handlebars expression to evaluate.
+     * @param label - Config field or sync stage that supplied the expression.
+     * @param def - Default value returned when the expression is empty.
+    */
+    private compileTemplate(template: object, input: string, label: string, def?: string): string {
+        try {
+            return compile(template, input, def);
+        } catch (error) {
+            this.logger.error({
+                error,
+                label,
+                expression: input,
+                context: this.getTemplateLogContext(template),
+            }, "Handlebars template evaluation failed");
+            throw error;
+        }
+    }
+
+    /**
+     * Builds a small, stable summary of a template context for error logs.
+     * @param template - Data context used for a Handlebars render.
+     * @returns Identifying values and available keys for troubleshooting.
+    */
+    private getTemplateLogContext(template: object): object {
+        const context = template as Record<string, unknown>;
+        const identifiers = [
+            "course",
+            "code",
+            "course_id",
+            "section_id",
+            "STKEY",
+            "SFKEY",
+            "E_MAIL",
+            "rotation",
+            "rotationBits",
+            "year_number",
+            "year_digit",
+        ];
+        const summary: Record<string, unknown> = {};
+        for (const key of identifiers) {
+            if (context[key] !== undefined) summary[key] = context[key];
+        }
+        summary.keys = Object.keys(context).sort();
+        return summary;
+    }
+
     /**
      * Executes the synchronization workflow Edval and Canvas.  
      * @param queue - Canvas resource types to synchronize.  
@@ -514,11 +564,11 @@ export class EdvalToCanvas {
         this.logger.info("Loading terms....");
         const getTerms = this.request<{ enrollment_terms: term[] }>("get", "/terms");
         const { enrollment_terms: terms } = await oraPromise(getTerms);
-        const term_id = compile(this.template, this.config.template.term_id);
+        const term_id = this.compileTemplate(this.template, this.config.template.term_id, "template.term_id");
         await this.getOrCreateTerm(term_id, terms, year);
         const rotations: { [rotationbit: number]: term } = {};
         for (let rotation = 1; rotation <= total_rotations; rotation++) {
-            const id = compile({ ...this.template, rotation }, this.config.template.rotation_id);
+            const id = this.compileTemplate({ ...this.template, rotation }, this.config.template.rotation_id, "template.rotation_id");
             const term = await this.getOrCreateTerm(id, terms, year);
             rotations[rotation] = term;
         } return { rotations, term_id };
@@ -602,7 +652,7 @@ export class EdvalToCanvas {
     }
     private shouldIgnoreStaff(user: CASES_staff): boolean {
         for (const expression of this.config.ignore.staff) {
-            if (compile(user, expression) === 'true') return true;
+            if (this.compileTemplate(user, expression, "ignore.staff") === 'true') return true;
         }
         return false;
     }
@@ -651,7 +701,7 @@ export class EdvalToCanvas {
     }
     private shouldIgnoreStudents(user: CASES_student): boolean {
         for (const expression of this.config.ignore.students) {
-            if (compile(user, expression) === 'true') return true;
+            if (this.compileTemplate(user, expression, "ignore.students") === 'true') return true;
         }
         return false;
     }
@@ -713,7 +763,7 @@ export class EdvalToCanvas {
      * @returns `true` if any ignore expression evaluates to `"true"`.
     */
     private shouldIgnore( tests: string[], template: object ): boolean {
-        for (const expression of tests) { if (compile(template, expression) === 'true') return true; }
+        for (const expression of tests) { if (this.compileTemplate(template, expression, "ignore.expression") === 'true') return true; }
         return false;
     }
     /**
@@ -725,11 +775,11 @@ export class EdvalToCanvas {
     */
     private buildSectionTemplate( section: EdvalSection ): template  {
         const template = { ...this.template, ...section };
-        template.course_id = compile(template, this.config.template.course_id);
-        template.section_id = compile(template, this.config.template.section_id);
-        template.course_short_name = compile(template, this.config.template.course_short_name);
-        template.course_long_name = compile(template, this.config.template.course_long_name);
-        template.section_name = compile(template, this.config.template.section_name);
+        template.course_id = this.compileTemplate(template, this.config.template.course_id, "template.course_id");
+        template.section_id = this.compileTemplate(template, this.config.template.section_id, "template.section_id");
+        template.course_short_name = this.compileTemplate(template, this.config.template.course_short_name, "template.course_short_name");
+        template.course_long_name = this.compileTemplate(template, this.config.template.course_long_name, "template.course_long_name");
+        template.section_name = this.compileTemplate(template, this.config.template.section_name, "template.section_name");
         return template as template;
     }
     /**
