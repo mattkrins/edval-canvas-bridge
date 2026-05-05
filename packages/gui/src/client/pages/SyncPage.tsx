@@ -10,6 +10,7 @@ import {
 } from "@tabler/icons-react";
 import { useNavigate } from "react-router";
 import { useAppDispatch, useAppSelector } from "../store/hooks.js";
+import { fetchConfig, selectConfig, selectConfigError, selectConfigLoading } from "../store/slices/configSlice.js";
 import {
   fetchSyncStatus, fetchSyncHealth, fetchSyncUrl, startSync, confirmSync, cancelSync,
   clearStartError, setStartError,
@@ -34,6 +35,81 @@ const RESOURCE_LABELS: Record<Resource, string> = {
 };
 
 const SHOW_PROGRESS_PHASES = new Set(["initializing", "exporting", "loading", "processing", "uploading", "complete", "error"]);
+
+function formatSyncTarget(endpoint: string): { host: string; account?: string } {
+  try {
+    const url = new URL(endpoint);
+    const accountMatch = /\/accounts\/([^/]+)/.exec(url.pathname);
+    return {
+      host: url.host,
+      account: accountMatch?.[1],
+    };
+  } catch {
+    return { host: endpoint };
+  }
+}
+
+function SyncTargetPanel({
+  endpoint,
+  configPath,
+  loading,
+  error,
+  hasConfigOverride,
+}: {
+  endpoint?: string;
+  configPath: string | null;
+  loading: boolean;
+  error: string | null;
+  hasConfigOverride: boolean;
+}) {
+  if (loading && endpoint === undefined) {
+    return (
+      <Alert icon={<IconCloudUpload size={16} />} color="blue" variant="light">
+        Loading sync target from config...
+      </Alert>
+    );
+  }
+
+  if (endpoint === undefined || endpoint === "") {
+    return (
+      <Alert icon={<IconAlertCircle size={16} />} color="orange" variant="light">
+        Sync target is unavailable{error !== null ? `: ${error}` : "."}
+      </Alert>
+    );
+  }
+
+  const target = formatSyncTarget(endpoint);
+
+  return (
+    <Paper shadow="xs" p="md" radius="md" withBorder style={{ borderColor: "var(--mantine-color-blue-5)" }}>
+      <Group justify="space-between" align="flex-start" gap="md">
+        <Stack gap={4}>
+          <Group gap="xs">
+            <Text fw={700} size="sm">Current sync target</Text>
+            <Badge color="blue" variant="light">{target.host}</Badge>
+            {target.account !== undefined && (
+              <Badge color="gray" variant="outline">Account {target.account}</Badge>
+            )}
+          </Group>
+          <Text size="xs" c="dimmed" ff="monospace">{endpoint}</Text>
+          {configPath !== null && (
+            <Text size="xs" c="dimmed">Loaded from {configPath}</Text>
+          )}
+        </Stack>
+        {hasConfigOverride && (
+          <Badge color="orange" variant="light">
+            Override path set
+          </Badge>
+        )}
+      </Group>
+      {hasConfigOverride && (
+        <Alert icon={<IconAlertTriangle size={16} />} color="orange" variant="light" mt="sm">
+          This run has a config path override. The actual Canvas target may differ from the loaded config shown here.
+        </Alert>
+      )}
+    </Paper>
+  );
+}
 
 // ── Warning modal config ───────────────────────────────────────────────────────
 
@@ -201,6 +277,9 @@ export default function SyncPage() {
   const startError = useAppSelector(selectStartError);
   const syncUrl = useAppSelector(selectSyncUrl);
   const storedConfigPath = useAppSelector(selectConfigPath);
+  const loadedConfig = useAppSelector(selectConfig);
+  const configLoading = useAppSelector(selectConfigLoading);
+  const configError = useAppSelector(selectConfigError);
   const pendingReview = useAppSelector(selectPendingReview);
   const pendingDiff = useAppSelector(selectPendingDiff);
   const pendingDiffRecords = useAppSelector(selectPendingDiffRecords);
@@ -228,6 +307,7 @@ export default function SyncPage() {
     void dispatch(fetchSyncUrl());
     void dispatch(fetchSyncStatus());
     void dispatch(fetchConfigPath());
+    void dispatch(fetchConfig());
     return () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
@@ -354,6 +434,14 @@ export default function SyncPage() {
           </Button>
         </Group>
       </Group>
+
+      <SyncTargetPanel
+        endpoint={loadedConfig?.canvas.endpoint}
+        configPath={storedConfigPath}
+        loading={configLoading}
+        error={configError}
+        hasConfigOverride={configPathOverride.trim() !== ""}
+      />
 
       {/* Unavailability alert */}
       {!available && (

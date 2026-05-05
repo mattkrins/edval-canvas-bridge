@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Title, Text, Paper, Stack, Group, Button, TextInput, PasswordInput, NumberInput, TagsInput, Divider, Alert, Loader, Center, SimpleGrid, Modal, Table, ActionIcon, Checkbox, Combobox, useCombobox, Accordion, Code, List, } from "@mantine/core";
+import { Title, Text, Paper, Stack, Group, Button, TextInput, PasswordInput, NumberInput, TagsInput, Divider, Alert, Loader, Center, SimpleGrid, Modal, Table, ActionIcon, Checkbox, Combobox, useCombobox, Accordion, Code, List, Badge, } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconSettings, IconAlertCircle, IconDeviceFloppy, IconEdit, IconTrash, IconPlus, IconRefresh, IconAdjustments } from "@tabler/icons-react";
-import { useNavigate } from "react-router";
+import { useBlocker, useNavigate } from "react-router";
 import { useAppDispatch, useAppSelector } from "../store/hooks.js";
 import { fetchConfig, saveConfig, selectConfig, selectConfigLoading, selectConfigSaving, selectConfigError, clearConfigError, } from "../store/slices/configSlice.js";
 import { selectConfigPath, clearSettingsError, } from "../store/slices/settingsSlice.js";
@@ -215,6 +215,10 @@ function TemplateInput({ label, placeholder, value, validation, onChange }: Temp
   );
 }
 
+function configsEqual(a: EdvalToCanvasConfig, b: EdvalToCanvasConfig): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
 // IgnoreEntryModal - add/edit ignore entries.
 interface IgnoreEntryModalProps {
   opened: boolean;
@@ -385,6 +389,22 @@ function ConfigForm({ initialConfig, saving, error, onSave, configpath, onNaviga
   const templateValidation = validateTemplateFields(draft.template);
   const ignoreValidation = validateIgnoreEntries(draft.ignore, templateValidation.sectionContext);
   const hasHandlebarsErrors = templateValidation.hasErrors || hasIgnoreValidationErrors(ignoreValidation);
+  const hasUnsavedChanges = !configsEqual(draft, initialConfig);
+  const blocker = useBlocker(hasUnsavedChanges);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      (event as unknown as { returnValue: string }).returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [hasUnsavedChanges]);
 
   function setCanvas<K extends keyof EdvalToCanvasConfig["canvas"]>(k: K, v: EdvalToCanvasConfig["canvas"][K]) {
     setDraft((p) => ({ ...p, canvas: { ...p.canvas, [k]: v } }));
@@ -425,7 +445,29 @@ function ConfigForm({ initialConfig, saving, error, onSave, configpath, onNaviga
   };
 
   return (
-    <Stack gap="lg">
+    <>
+      <Modal
+        opened={blocker.state === "blocked"}
+        onClose={() => { blocker.reset?.(); }}
+        title="Leave without saving?"
+        centered
+      >
+        <Stack gap="md">
+          <Text size="sm">
+            You have unsaved config changes. If you leave this page, those changes will be discarded.
+          </Text>
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => { blocker.reset?.(); }}>
+              Stay
+            </Button>
+            <Button color="red" onClick={() => { blocker.proceed?.(); }}>
+              Leave
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+
+      <Stack gap="lg">
       <Group justify="space-between" align="flex-start">
         <div>
           <Group gap="sm">
@@ -439,6 +481,11 @@ function ConfigForm({ initialConfig, saving, error, onSave, configpath, onNaviga
           )}
         </div>
         <Group>
+          {hasUnsavedChanges && (
+            <Badge color="yellow" variant="light">
+              Unsaved changes
+            </Badge>
+          )}
           <Button
             variant="subtle"
             leftSection={<IconAdjustments size={16} />}
@@ -702,7 +749,8 @@ function ConfigForm({ initialConfig, saving, error, onSave, configpath, onNaviga
           />
         </Stack>
       </Section>
-    </Stack>
+      </Stack>
+    </>
   );
 }
 
