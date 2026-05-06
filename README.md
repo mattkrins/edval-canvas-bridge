@@ -6,6 +6,18 @@ Edval Canvas Bridge is a TypeScript monorepo for synchronising school timetable 
 
 It reads Edval timetable JSON exports and CASES21 CSV exports, transforms them into Canvas-compatible SIS CSV files, and supports both direct CLI execution and a browser-based admin workflow for previewing, confirming, scheduling, and reviewing synchronisations.
 
+## Security Notice And Disclaimer
+
+This project is intended for trusted local or internal network use only. It should not be exposed directly to the public internet.
+
+The GUI and API services are not hardened as internet-facing services, and this project has not undergone a formal security review, penetration test, or comprehensive security hardening. It may handle sensitive school data, identity data, Canvas access tokens, SIS import data, logs, backups, and configuration secrets.
+
+If remote access is required, it must be protected by appropriate network and access controls such as VPN access, firewall rules, reverse proxy authentication, TLS, and organisation-approved security controls.
+
+Use this project at your own risk. The author and maintainer assume no responsibility or liability for any use, misuse, data loss, security incident, unintended Canvas changes, operational impact, or other consequences arising from use of this project.
+
+Operators are responsible for securing the host, configuration files, logs, backups, secrets, and any network exposure.
+
 ## What It Does
 
 - Imports Edval timetable JSON plus CASES21 student and staff CSV files

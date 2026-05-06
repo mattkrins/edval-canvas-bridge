@@ -4,6 +4,7 @@ import { requireAuth, requireAdmin } from "../hooks/requireAuth.js";
 import { getSyncUrl } from "../lib/syncUrl.js";
 
 const FETCH_TIMEOUT = 30 * 1000; // 30 seconds
+const SYNC_OPERATION_TIMEOUT = 15 * 60 * 1000; // 15 minutes
 
 function createFetchWithTimeout(timeout: number) {
   return (url: string, init?: RequestInit) => {
@@ -15,6 +16,7 @@ function createFetchWithTimeout(timeout: number) {
 
 export function syncRoutes(app: FastifyInstance): void {
   const fetchWithTimeout = createFetchWithTimeout(FETCH_TIMEOUT);
+  const fetchSyncOperationWithTimeout = createFetchWithTimeout(SYNC_OPERATION_TIMEOUT);
 
   app.get("/api/sync/status", { preHandler: requireAuth }, async (_req, reply) => {
     const base = await getSyncUrl();
@@ -47,7 +49,7 @@ export function syncRoutes(app: FastifyInstance): void {
         }
       }
       body = { ...body, preview: true };
-      const res = await fetchWithTimeout(`${base}/sync`, {
+      const res = await fetchSyncOperationWithTimeout(`${base}/sync`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -89,7 +91,7 @@ export function syncRoutes(app: FastifyInstance): void {
   app.post("/api/sync/confirm", { preHandler: requireAuth }, async (_req, reply) => {
     const base = await getSyncUrl();
     try {
-      const res = await fetchWithTimeout(`${base}/sync/confirm`, { method: "POST" });
+      const res = await fetchSyncOperationWithTimeout(`${base}/sync/confirm`, { method: "POST" });
       return await reply.code(res.status).send(await res.json());
     } catch {
       return await reply.code(503).send({ error: "Sync service is unavailable" });
