@@ -10,8 +10,9 @@ import {
   Text,
   Loader,
   Tooltip,
+  ThemeIcon,
 } from "@mantine/core";
-import { IconAlertCircle, IconCheck } from "@tabler/icons-react";
+import { IconAdjustments, IconAlertCircle, IconCheck } from "@tabler/icons-react";
 import { useAppDispatch, useAppSelector } from "../store/hooks.js";
 import {
   fetchSyncUrl,
@@ -65,7 +66,7 @@ export default function SettingsPage() {
     try {
       await dispatch(saveSyncUrl(syncUrlInput)).unwrap();
       setSyncUrlSaved(true);
-      setTimeout(() => setSyncUrlSaved(false), 3000);
+      setTimeout(() => { setSyncUrlSaved(false); }, 3000);
     } catch (error) {
       setSyncUrlError(error instanceof Error ? error.message : "Failed to save sync URL");
     }
@@ -83,10 +84,10 @@ export default function SettingsPage() {
           setSyncUrlError("Sync service responded but reported unavailable.");
         } else {
           setSyncUrlSaved(true);
-          setTimeout(() => setSyncUrlSaved(false), 3000);
+          setTimeout(() => { setSyncUrlSaved(false); }, 3000);
         }
       } else {
-        setSyncUrlError(`HTTP ${response.status}: ${response.statusText}`);
+        setSyncUrlError(`HTTP ${String(response.status)}: ${response.statusText}`);
       }
     } catch (error) {
       setSyncUrlError(error instanceof Error ? error.message : "Failed to connect to sync service");
@@ -102,9 +103,9 @@ export default function SettingsPage() {
       const response = await fetch(`/api/config`);
       if (response.ok) {
         setConfigPathSaved(true);
-        setTimeout(() => setConfigPathSaved(false), 3000);
+        setTimeout(() => { setConfigPathSaved(false); }, 3000);
       } else {
-        setConfigPathError(`HTTP ${response.status}: ${response.statusText}`);
+        setConfigPathError(`HTTP ${String(response.status)}: ${response.statusText}`);
       }
     } catch (error) {
       setConfigPathError(error instanceof Error ? error.message : "Failed to load config");
@@ -119,7 +120,7 @@ export default function SettingsPage() {
     try {
       await dispatch(saveConfigPath(configPathInput)).unwrap();
       setConfigPathSaved(true);
-      setTimeout(() => setConfigPathSaved(false), 3000);
+      setTimeout(() => { setConfigPathSaved(false); }, 3000);
     } catch (error) {
       setConfigPathError(error instanceof Error ? error.message : "Failed to save config path");
     }
@@ -128,10 +129,17 @@ export default function SettingsPage() {
   return (
     <Stack h="calc(100vh - 56px - 2rem)" gap="md" style={{ overflow: "auto" }}>
       <Stack gap="xs">
-        <Title order={2}>Settings</Title>
-        <Text size="sm" c="dimmed">
-          Configure GUI-specific settings. These are separate from the sync engine configuration.
-        </Text>
+        <Group gap="sm">
+          <ThemeIcon color="gray" variant="light" size="lg" radius="md">
+            <IconAdjustments size={20} />
+          </ThemeIcon>
+          <Stack gap={2}>
+            <Title order={2}>Settings</Title>
+            <Text size="sm" c="dimmed">
+              Configure GUI-specific settings separate from the sync engine.
+            </Text>
+          </Stack>
+        </Group>
       </Stack>
 
       {/* Sync Server URL Card */}
@@ -156,7 +164,7 @@ export default function SettingsPage() {
                 label="URL"
                 placeholder="http://localhost:3827"
                 value={syncUrlInput}
-                onChange={(e) => setSyncUrlInput(e.currentTarget.value)}
+                onChange={(e) => { setSyncUrlInput(e.currentTarget.value); }}
                 disabled={syncUrlSaving}
               />
 
@@ -179,7 +187,7 @@ export default function SettingsPage() {
                 >
                   <Button
                     component="span"
-                    onClick={syncUrlInput === syncUrl ? handleSyncUrlTest : undefined}
+                    onClick={syncUrlInput === syncUrl ? () => { void handleSyncUrlTest(); } : undefined}
                     variant="default"
                     loading={syncUrlTesting}
                     disabled={syncUrlInput !== syncUrl || syncUrlTesting || syncUrlSaving}
@@ -188,7 +196,7 @@ export default function SettingsPage() {
                   </Button>
                 </Tooltip>
                 <Button
-                  onClick={handleSyncUrlSave}
+                  onClick={() => { void handleSyncUrlSave(); }}
                   loading={syncUrlSaving}
                   disabled={syncUrlInput === syncUrl || syncUrlSaving}
                 >
@@ -222,7 +230,7 @@ export default function SettingsPage() {
                 label="Path"
                 placeholder="./.config"
                 value={configPathInput}
-                onChange={(e) => setConfigPathInput(e.currentTarget.value)}
+                onChange={(e) => { setConfigPathInput(e.currentTarget.value); }}
                 disabled={syncUrlSaving}
               />
 
@@ -240,7 +248,7 @@ export default function SettingsPage() {
 
               <Group>
                 <Button
-                  onClick={handleConfigPathTest}
+                  onClick={() => { void handleConfigPathTest(); }}
                   variant="default"
                   loading={configPathTesting}
                   disabled={configPathTesting || syncUrlSaving}
@@ -248,7 +256,7 @@ export default function SettingsPage() {
                   Test
                 </Button>
                 <Button
-                  onClick={handleConfigPathSave}
+                  onClick={() => { void handleConfigPathSave(); }}
                   loading={syncUrlSaving}
                   disabled={configPathInput === configPath || syncUrlSaving}
                 >

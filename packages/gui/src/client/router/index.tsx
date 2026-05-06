@@ -24,6 +24,7 @@ const DashboardPage = lazy(() => import("../pages/DashboardPage.js"));
 const SyncPage = lazy(() => import("../pages/SyncPage.js"));
 const LogsPage = lazy(() => import("../pages/LogsPage.js"));
 const BackupsPage = lazy(() => import("../pages/BackupsPage.js"));
+const HelpPage = lazy(() => import("../pages/HelpPage.js"));
 const UsersPage = lazy(() => import("../pages/UsersPage.js"));
 const ConfigPage = lazy(() => import("../pages/ConfigPage.js"));
 const SettingsPage = lazy(() => import("../pages/SettingsPage.js"));
@@ -149,6 +150,7 @@ export const router = createBrowserRouter([
           { path: "/sync", element: withSuspense(<SyncPage />) },
           { path: "/logs", element: withSuspense(<LogsPage />) },
           { path: "/backups", element: withSuspense(<BackupsPage />) },
+          { path: "/help", element: withSuspense(<HelpPage />) },
         ],
       },
       {

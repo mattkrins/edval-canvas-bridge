@@ -96,8 +96,15 @@ export default function DashboardPage() {
       {/* ── Header ── */}
       <Group justify="space-between" align="center">
         <Group gap="sm">
-          <IconLayoutDashboard size={28} />
-          <Title order={2}>Dashboard</Title>
+          <ThemeIcon color="blue" variant="light" size="lg" radius="md">
+            <IconLayoutDashboard size={20} />
+          </ThemeIcon>
+          <Stack gap={2}>
+            <Title order={2}>Dashboard</Title>
+            <Text size="sm" c="dimmed">
+              Service health, source files, and sync status at a glance.
+            </Text>
+          </Stack>
         </Group>
         <Group gap="xs">
           <Text size="sm" c="dimmed">Signed in as</Text>

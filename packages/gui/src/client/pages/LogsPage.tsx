@@ -18,6 +18,7 @@ import {
   ScrollArea,
   ActionIcon,
   Tooltip,
+  ThemeIcon,
 } from "@mantine/core";
 import {
   IconRefresh,
@@ -340,7 +341,17 @@ export default function LogsPage() {
   return (
     <Stack h="calc(100vh - 56px - 2rem)" gap="md" style={{ overflow: "hidden" }}>
       <Group justify="space-between">
-        <Title order={2}>Logs</Title>
+        <Group gap="sm">
+          <ThemeIcon color="blue" variant="light" size="lg" radius="md">
+            <IconFileText size={20} />
+          </ThemeIcon>
+          <Stack gap={2}>
+            <Title order={2}>Logs</Title>
+            <Text size="sm" c="dimmed">
+              Browse sync run history and detailed service output.
+            </Text>
+          </Stack>
+        </Group>
         <Tooltip label="Refresh runs and entries">
           <ActionIcon variant="default" size="lg" onClick={handleRefresh} loading={runsLoading}>
             <IconRefresh size={18} />

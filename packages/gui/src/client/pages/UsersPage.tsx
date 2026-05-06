@@ -290,8 +290,15 @@ export default function UsersPage() {
       <Stack gap="lg">
         <Group justify="space-between">
           <Group gap="sm">
-            <IconUsers size={28} />
-            <Title order={2}>Users</Title>
+            <ThemeIcon color="blue" variant="light" size="lg" radius="md">
+              <IconUsers size={20} />
+            </ThemeIcon>
+            <Stack gap={2}>
+              <Title order={2}>Users</Title>
+              <Text size="sm" c="dimmed">
+                Manage GUI accounts and access roles.
+              </Text>
+            </Stack>
           </Group>
           <Button leftSection={<IconPlus size={16} />} onClick={openCreate}>
             Add user

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Title, Text, Paper, Stack, Group, Button, TextInput, PasswordInput, NumberInput, TagsInput, Divider, Alert, Loader, Center, SimpleGrid, Modal, Table, ActionIcon, Checkbox, Combobox, useCombobox, Accordion, Code, List, Badge, } from "@mantine/core";
+import { Title, Text, Paper, Stack, Group, Button, TextInput, PasswordInput, NumberInput, TagsInput, Divider, Alert, Loader, Center, SimpleGrid, Modal, Table, ActionIcon, Checkbox, Combobox, useCombobox, Accordion, Code, List, Badge, ThemeIcon, } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconSettings, IconAlertCircle, IconDeviceFloppy, IconEdit, IconTrash, IconPlus, IconRefresh, IconAdjustments } from "@tabler/icons-react";
 import { useBlocker, useNavigate } from "react-router";
@@ -471,8 +471,15 @@ function ConfigForm({ initialConfig, saving, error, onSave, configpath, onNaviga
       <Group justify="space-between" align="flex-start">
         <div>
           <Group gap="sm">
-            <IconSettings size={28} />
-            <Title order={2}>Sync Config</Title>
+            <ThemeIcon color="blue" variant="light" size="lg" radius="md">
+              <IconSettings size={20} />
+            </ThemeIcon>
+            <Stack gap={2}>
+              <Title order={2}>Sync Config</Title>
+              <Text size="sm" c="dimmed">
+                Canvas settings, file paths, templates, ignore rules, and scheduling.
+              </Text>
+            </Stack>
           </Group>
           {configpath && (
             <Text size="xs" c="dimmed" mt="xs">
@@ -797,8 +804,15 @@ export default function ConfigPage() {
           <Group justify="space-between" align="flex-start">
             <div>
               <Group gap="sm">
-                <IconSettings size={28} />
-                <Title order={2}>Config</Title>
+                <ThemeIcon color="blue" variant="light" size="lg" radius="md">
+                  <IconSettings size={20} />
+                </ThemeIcon>
+                <Stack gap={2}>
+                  <Title order={2}>Config</Title>
+                  <Text size="sm" c="dimmed">
+                    Reload or review the sync engine configuration.
+                  </Text>
+                </Stack>
               </Group>
             </div>
             <Group gap="xs">

@@ -12,6 +12,7 @@ import {
   Tooltip,
   Text,
   Box,
+  ThemeIcon,
 } from "@mantine/core";
 import { IconRefresh, IconAlertCircle, IconArchive } from "@tabler/icons-react";
 import { useAppDispatch, useAppSelector } from "../store/hooks.js";
@@ -45,7 +46,17 @@ export default function BackupsPage() {
   return (
     <Stack h="calc(100vh - 56px - 2rem)" gap="md" style={{ overflow: "hidden" }}>
       <Group justify="space-between">
-        <Title order={2}>Backups</Title>
+        <Group gap="sm">
+          <ThemeIcon color="grape" variant="light" size="lg" radius="md">
+            <IconArchive size={20} />
+          </ThemeIcon>
+          <Stack gap={2}>
+            <Title order={2}>Backups</Title>
+            <Text size="sm" c="dimmed">
+              Archived sync outputs for recovery and review.
+            </Text>
+          </Stack>
+        </Group>
         <Tooltip label="Refresh backups list">
           <ActionIcon variant="default" size="lg" onClick={handleRefresh} loading={loading}>
             <IconRefresh size={18} />
@@ -65,7 +76,7 @@ export default function BackupsPage() {
           <Box>
             <Text size="sm" fw={500} c="dimmed" mb="xs">Retention Policy</Text>
             <Text size="sm">
-              {retention ? `${retention} days` : "No automatic cleanup configured"}
+              {retention ? `${String(retention)} days` : "No automatic cleanup configured"}
             </Text>
           </Box>
         </Stack>

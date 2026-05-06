@@ -413,8 +413,15 @@ export default function SyncPage() {
       {/* Header */}
       <Group justify="space-between" align="center">
         <Group gap="sm">
-          <IconRefresh size={28} />
-          <Title order={2}>Sync</Title>
+          <ThemeIcon color="green" variant="light" size="lg" radius="md">
+            <IconRefresh size={20} />
+          </ThemeIcon>
+          <Stack gap={2}>
+            <Title order={2}>Sync</Title>
+            <Text size="sm" c="dimmed">
+              Preview, confirm, and monitor Canvas SIS imports.
+            </Text>
+          </Stack>
         </Group>
         <Group>
           <Button

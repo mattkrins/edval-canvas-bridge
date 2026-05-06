@@ -13,7 +13,16 @@ import {
   Box,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconHome, IconUsers, IconSettings, IconRefresh, IconFileText, IconArchive, IconAdjustments } from "@tabler/icons-react";
+import {
+  IconAdjustments,
+  IconArchive,
+  IconFileText,
+  IconHelpCircle,
+  IconHome,
+  IconRefresh,
+  IconSettings,
+  IconUsers,
+} from "@tabler/icons-react";
 import type { IconProps } from "@tabler/icons-react";
 import { useLocation, useNavigate } from "react-router";
 import { useAppDispatch, useAppSelector } from "../../store/hooks.js";
@@ -38,6 +47,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Sync", path: "/sync", icon: IconRefresh },
   { label: "Logs", path: "/logs", icon: IconFileText },
   { label: "Backups", path: "/backups", icon: IconArchive },
+  { label: "Help", path: "/help", icon: IconHelpCircle },
   { label: "Users", path: "/users", icon: IconUsers, adminOnly: true },
   { label: "Sync Config", path: "/sync-config", icon: IconSettings, adminOnly: true },
   { label: "Settings", path: "/settings", icon: IconAdjustments, adminOnly: true },
