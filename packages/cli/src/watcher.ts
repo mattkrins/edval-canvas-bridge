@@ -53,7 +53,7 @@ let lastChangeAt: number | null = null;
 /** Timestamp of the last sync this watcher triggered. */
 let lastTriggerAt = 0;
 
-let eventLog: WatcherEventLog = {
+const eventLog: WatcherEventLog = {
     active: false,
     lastDetectAt: null,
     lastTriggerAt: null,
@@ -164,9 +164,9 @@ export function startWatcher(
     eventLog.active = true;
 
     logger.info(
-        `[watcher] Started — polling every ${POLL_INTERVAL_MS / 1000}s, ` +
-        `stability window ${STABILITY_WINDOW_MS / 1000}s, ` +
-        `cooldown ${COOLDOWN_MS / 1000}s`,
+        `[watcher] Started — polling every ${String(POLL_INTERVAL_MS / 1000)}s, ` +
+        `stability window ${String(STABILITY_WINDOW_MS / 1000)}s, ` +
+        `cooldown ${String(COOLDOWN_MS / 1000)}s`,
     );
 
     // ── Tick ─────────────────────────────────────────────────────────────────
@@ -198,7 +198,7 @@ export function startWatcher(
             if (stableFor < STABILITY_WINDOW_MS) {
                 const remaining = Math.ceil((STABILITY_WINDOW_MS - stableFor) / 1000);
                 eventLog.lastSkipReason =
-                    `waiting for write to settle (${Math.floor(stableFor / 1000)}s / ${STABILITY_WINDOW_MS / 1000}s, ~${remaining}s remaining)`;
+                    `waiting for write to settle (${String(Math.floor(stableFor / 1000))}s / ${String(STABILITY_WINDOW_MS / 1000)}s, ~${String(remaining)}s remaining)`;
                 eventLog.lastSkipAt = Date.now();
                 return;
             }
@@ -207,7 +207,7 @@ export function startWatcher(
             const sinceLastTrigger = Date.now() - lastTriggerAt;
             if (lastTriggerAt > 0 && sinceLastTrigger < COOLDOWN_MS) {
                 const remaining = Math.ceil((COOLDOWN_MS - sinceLastTrigger) / 1000);
-                eventLog.lastSkipReason = `cooldown active (${remaining}s remaining)`;
+                eventLog.lastSkipReason = `cooldown active (${String(remaining)}s remaining)`;
                 eventLog.lastSkipAt = Date.now();
                 return;
             }

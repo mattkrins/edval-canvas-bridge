@@ -12,6 +12,17 @@ import archiver from "archiver";
 import pino from "pino";
 import pretty from 'pino-pretty';
 
+function getAppVersion(): string {
+    try {
+        const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../package.json"), "utf-8")) as { version?: unknown };
+        return typeof pkg.version === "string" && pkg.version.trim() ? pkg.version : "0.0.0";
+    } catch {
+        return "0.0.0";
+    }
+}
+
+const CANVAS_USER_AGENT = `edval-canvas-bridge/${getAppVersion()}`;
+
 export class EdvalToCanvas {
     /** Is the sync running in debug mode? */
     private debug: boolean = false;
@@ -102,7 +113,7 @@ export class EdvalToCanvas {
             // Remove unknown config options.
             const config = filterUnknownKeys(options, this.config);
             // Merge provided options into config.
-            this.config = deepMerge(this.config, config);
+            this.config = mergeKnownConfigKeys(this.config, config);
         }
         this.staging.fromEdval = path.join(this.config.paths.staging, this.staging.fromEdval);
         this.staging.fromCases21 = path.join(this.config.paths.staging, this.staging.fromCases21);
@@ -129,13 +140,16 @@ export class EdvalToCanvas {
         const parseJson = options.parseJson !== false;
         // Are we sending a JSON request? Default true.
         const jsonBody: boolean = options.json !== false;
-        const headers: Record<string, string> = { Authorization: `Bearer ${this.config.canvas.token}` };
-        if (jsonBody && !(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
+        const { headers: optionHeaders, ...requestOptions } = options;
+        const headers = new Headers(optionHeaders);
+        headers.set("Authorization", `Bearer ${this.config.canvas.token}`);
+        if (!headers.has("User-Agent")) headers.set("User-Agent", CANVAS_USER_AGENT);
+        if (jsonBody && !(options.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
         const response = await fetch( (options.url) ? options.url : `${this.config.canvas.endpoint}/${path}`, {
             method,
             headers,
             ...((jsonBody && typeof options.json === "object" ) ? { body: JSON.stringify(options.json) }: {}),
-            ...options,
+            ...requestOptions,
         });
         if (!response.ok) {
             const errorBody: unknown = parseJson ? await response.json() as unknown : await response.text();
@@ -998,25 +1012,26 @@ export class EdvalToCanvas {
      * This method is primarily used in interactive mode to preview
      * what new records would be created during a sync.
     */
-    async diff( results: syncResults ): Promise<syncResults> {
+    async diff( results: syncResults, existing?: Partial<syncResults> ): Promise<syncResults> {
         const diff: syncResults = { users: [], courses: [], sections: [], enrollments: [] };
+        const cache = existing ?? this.cache;
         if (results.users.length>0) {
-            const ids = (this.cache.users as user[]).map(({user_id}) => user_id);
+            const ids = ((cache.users ?? []) as user[]).map(({user_id}) => user_id);
             const idSet = new Set(ids);
             diff.users = results.users.filter(({user_id}) => !idSet.has(user_id));
         }
         if (results.courses.length>0) {
-            const ids = (this.cache.courses as course[]).map(({course_id}) => course_id);
+            const ids = ((cache.courses ?? []) as course[]).map(({course_id}) => course_id);
             const idSet = new Set(ids);
             diff.courses = results.courses.filter(({course_id}) => !idSet.has(course_id));
         }
         if (results.sections.length>0) {
-            const ids = (this.cache.sections as section[]).map(({section_id}) => section_id);
+            const ids = ((cache.sections ?? []) as section[]).map(({section_id}) => section_id);
             const idSet = new Set(ids);
             diff.sections = results.sections.filter(({section_id}) => !idSet.has(section_id));
         }
         if (results.enrollments.length>0) {
-            const ids = (this.cache.enrollments as enrollment[]).map(e => `${e.user_id}${e.course_id}${e.section_id}`);
+            const ids = ((cache.enrollments ?? []) as enrollment[]).map(e => `${e.user_id}${e.course_id}${e.section_id}`);
             const idSet = new Set(ids);
             diff.enrollments = results.enrollments.filter(e => !idSet.has(`${e.user_id}${e.course_id}${e.section_id}`));
         }
@@ -1170,7 +1185,7 @@ export class EdvalToCanvas {
         if (this.config.cleanup.backups) {
             this.logger.debug("Removing old backups...");
             fs.readdirSync(this.config.paths.backups).forEach(file => {
-                const stale = Number(fs.statSync(`${this.config.paths.backups}/${file}`).ctime) < Date.now() - (this.config.cleanup.backups || 60) * (24 * 60 * 60 * 1000);
+                const stale = fs.statSync(`${this.config.paths.backups}/${file}`).mtimeMs < Date.now() - (this.config.cleanup.backups || 60) * (24 * 60 * 60 * 1000);
                 if (!stale) return;
                 fs.unlinkSync(`${this.config.paths.backups}/${file}`);
                 this.logger.debug(`Removed ${this.config.paths.backups}/${file}.`);
@@ -1179,7 +1194,7 @@ export class EdvalToCanvas {
         if (this.config.cleanup.logs) {
             this.logger.debug("Removing old logs...");
             fs.readdirSync(this.config.paths.logs).forEach(file => {
-                const stale = Number(fs.statSync(`${this.config.paths.logs}/${file}`).ctime) < Date.now() - (this.config.cleanup.logs || 5) * (24 * 60 * 60 * 1000);
+                const stale = fs.statSync(`${this.config.paths.logs}/${file}`).mtimeMs < Date.now() - (this.config.cleanup.logs || 5) * (24 * 60 * 60 * 1000);
                 if (!stale) return;
                 fs.unlinkSync(`${this.config.paths.logs}/${file}`);
                 this.logger.debug(`Removed ${this.config.paths.logs}/${file}.`);
@@ -1197,13 +1212,29 @@ function isActive(status: string) { return ["ACTV", "LVNG"].includes(status); }
 function dateZ(d?: Date){ d = d || new Date(); return new Date(d.setMinutes(d.getMinutes() - d.getTimezoneOffset())); }
 
 function filterUnknownKeys<T extends object>(source: DeepPartial<T>, template: T): DeepPartial<T> {
-    const result = {} as DeepPartial<T>;
-    for (const key in source) {
-        if (key in template) {
-            result[key] = source[key];
+    const result: Record<string, unknown> = {};
+    const sourceRecord = source as Record<string, unknown>;
+    const templateRecord = template as Record<string, unknown>;
+    for (const key in sourceRecord) {
+        if (key in templateRecord) {
+            const sourceValue = sourceRecord[key];
+            const templateValue = templateRecord[key];
+            if (isPlainObject(sourceValue) && isPlainObject(templateValue)) {
+                result[key] = filterUnknownKeys(sourceValue, templateValue);
+            } else {
+                result[key] = sourceValue;
+            }
         }
     }
-    return result;
+    return result as DeepPartial<T>;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function mergeKnownConfigKeys<T extends object>(target: T, source: DeepPartial<T>): T {
+    return deepMerge(target, filterUnknownKeys(source, target));
 }
 
 function deepMergeInner(target: Record<string, unknown>, source: Record<string, unknown>): Record<string, unknown> {
@@ -1293,6 +1324,10 @@ Handlebars.compile = function(input: string, options?: CompileOptions) {
 function compile(template: object = {}, input: string='', def?: string) {
     if (!input) return def||'';
     return Handlebars.compile(input)(template);
+}
+
+export function renderTemplate(template: object = {}, input: string='', def?: string): string {
+    return compile(template, input, def);
 }
 
 type DeepPartial<T> = {

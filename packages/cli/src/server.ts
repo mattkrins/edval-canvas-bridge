@@ -4,7 +4,7 @@ import * as path from 'path';
 import type { EdvalToCanvasConfig } from '@mattkrins/edval-canvas-contracts';
 import { EdvalToCanvas, canvasResource } from '@mattkrins/edval-canvas-sync';
 import type { syncResults } from '@mattkrins/edval-canvas-sync';
-import { startScheduler, writeSyncState, getScheduleInfo, getScheduleEventLog, readSyncState, getFileMtime } from './schedule';
+import { startScheduler, writeSyncState, getScheduleInfo, getScheduleEventLog, readSyncState } from './schedule';
 import { startWatcher, stopWatcher, getWatcherEventLog } from './watcher';
 
 interface SyncRequest {
@@ -251,6 +251,7 @@ export async function createServer(port: number = 3827) {
     if (!currentConfig) {
       return await reply.status(503).send({ error: 'Config not loaded', files: [], lastSyncAt: null });
     }
+    const config = currentConfig;
 
     const INPUT_FILE_META = {
       ST_8827:   { label: 'CASES21 Students' },
@@ -258,9 +259,9 @@ export async function createServer(port: number = 3827) {
       edvalJson: { label: 'Edval Timetable' },
     } as const;
 
-    const state = readSyncState(currentConfig.paths.staging);
+    const state = readSyncState(config.paths.staging);
     const files = (Object.keys(INPUT_FILE_META) as Array<keyof typeof INPUT_FILE_META>).map((key) => {
-      const filePath = currentConfig!.paths[key];
+      const filePath = config.paths[key];
       let size: number | null = null;
       let exists = false;
       let mtime: number | null = null;
@@ -274,7 +275,7 @@ export async function createServer(port: number = 3827) {
         // missing / unreadable — leave defaults
       }
 
-      const baselineMtime = state?.mtimes?.[key] ?? 0;
+      const baselineMtime = state?.mtimes[key] ?? 0;
       const modifiedSinceLastSync = mtime !== null && mtime > baselineMtime;
 
       return {
@@ -607,10 +608,10 @@ export async function createServer(port: number = 3827) {
   fastify.get('/backups', async (_request, reply) => {
     try {
       const instance = resolveInstance();
-      if (!instance) return await reply.status(503).send({ error: 'Config not loaded' });
+      if (!instance || !currentConfig) return await reply.status(503).send({ error: 'Config not loaded' });
 
       const backupsDir = instance.getBackupPath();
-      const retentionDays = currentConfig?.cleanup?.backups ?? null;
+      const retentionDays = currentConfig.cleanup.backups ?? null;
 
       if (!fs.existsSync(backupsDir)) {
         return await reply.send({ path: backupsDir, retentionDays, items: [] });

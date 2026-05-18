@@ -12,6 +12,9 @@
   },
   "scripts": {
     "build": "tsc",
+    "test": "vitest run --environment node",
+    "test:watch": "vitest --environment node",
+    "test:coverage": "vitest run --environment node --coverage",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
     "clean": "rimraf dist *.tsbuildinfo"

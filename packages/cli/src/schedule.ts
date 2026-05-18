@@ -35,7 +35,7 @@ interface ScheduleEventLog {
   lastErrorMessage: string | null;
 }
 
-let eventLog: ScheduleEventLog = {
+const eventLog: ScheduleEventLog = {
   lastTickAt: null,
   lastSkipReason: null,
   lastSkipAt: null,
@@ -192,7 +192,7 @@ export function startScheduler(
         }
 
         logger.info('[scheduled] Starting scheduled sync');
-        onTrigger().catch((err) => {
+        onTrigger().catch((err: unknown) => {
             const message = err instanceof Error ? err.message : String(err);
             eventLog.lastErrorAt = Date.now();
             eventLog.lastErrorMessage = message;
